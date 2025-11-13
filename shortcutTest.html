@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ショートカットキー 最終テスト会場</title>
+    <style>
+        /* CSS部分は前回のコードと同じです */
+        body {
+            font-family: 'Helvetica Neue', Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            background-color: #f4f4f9;
+            color: #333;
+            text-align: center;
+        }
+
+        h1 {
+            color: #4a4a9f;
+            margin-bottom: 5px;
+        }
+
+        .container {
+            width: 90%;
+            max-width: 800px;
+            padding: 30px;
+            background-color: #fff;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+
+        .test-item {
+            margin-bottom: 20px;
+            padding: 15px;
+            border-radius: 8px;
+            transition: background-color 0.3s;
+            opacity: 0.6; 
+        }
+
+        .active-step {
+            border: 2px solid #4a4a9f;
+            opacity: 1; 
+        }
+
+        .completed-step {
+            border: 2px solid #00c700;
+            opacity: 1;
+        }
+
+        .status-message {
+            font-size: 1.2em;
+            font-weight: bold;
+            margin-top: 5px;
+        }
+
+        .success {
+            background-color: #e6ffe6;
+        }
+
+        .warning {
+            background-color: #fff8e1;
+        }
+
+        .instruction {
+            color: #666;
+            font-size: 0.9em;
+            margin-top: 5px;
+        }
+
+        .key-combo {
+            font-weight: bold;
+            color: #4a4a9f;
+            font-family: monospace;
+            padding: 2px 5px;
+            background-color: #e0e0ff;
+            border-radius: 4px;
+        }
+        
+        #reset-button {
+            margin-top: 20px;
+            padding: 10px 20px;
+            background-color: #ff6347;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1em;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>ショートカットキー 最終テスト会場 🎉</h1>
+        <p>覚えたショートカットキーを使ってみましょう！</p>
+        <p>現在のステップ: <span id="current-step-display" style="font-weight: bold; color: #4a4a9f;"></span></p>
+
+        <div id="status-area">
+            <div id="reload-status" class="test-item warning">
+                <p class="status-message">🟡 【ステップ1: ページのリロード】 準備中</p>
+                <p class="instruction">ページを**リロードする**ショートカットキーを使いましょう。</p>
+            </div>
+            <div id="search-status" class="test-item warning">
+                <p class="status-message">🟡 【ステップ2: ページ内検索の開始】 待機中</p>
+                <p class="instruction">リロード完了後、ページ内で**検索を開始する**ショートカットキーを使いましょう。</p>
+            </div>
+            <div id="close-tab-status" class="test-item warning">
+                <p class="status-message">🟡 【ステップ3: タブを閉じる】 待機中</p>
+                <p class="instruction">検索操作完了後、この**タブを閉じる**ショートカットキーを使いましょう。（これでテストは完了です）</p>
+            </div>
+        </div>
+        
+        <div id="completion-message" style="display: none; margin-top: 30px; padding: 20px; background-color: #4a4a9f; color: white; border-radius: 10px;">
+            🎉 全てのテストが完了しました！お見事です！ 🎉
+        </div>
+        
+        <button id="reset-button">テストを最初からやり直す</button>
+    </div>
+
+    <script>
+        // 設定
+        const isMac = navigator.platform.toUpperCase().indexOf('MAC') >= 0;
+        const ctrlOrCmd = isMac ? 'Cmd' : 'Ctrl';
+        
+        // テスト項目をリロードから開始するように変更 (Ctrl+Tは除外)
+        const STEPS = [
+            { id: 'reload-status', name: `リロード`, title: 'ページのリロード' },
+            { id: 'search-status', name: `検索`, title: 'ページ内検索の開始' },
+            { id: 'close-tab-status', name: `タブを閉じる`, title: 'タブを閉じる' }
+        ];
+
+        // ------------------------------------
+        // 状態管理
+        // ------------------------------------
+        
+        // localStorageから現在のステップを取得 (永続化)
+        let currentStep = parseInt(localStorage.getItem('testStep')) || 1;
+        let reloadFlag = localStorage.getItem('isReloaded') === 'true'; // ロード時に再取得
+
+        function updateStatus(stepIndex, isCompleted) {
+            const step = STEPS[stepIndex];
+            const element = document.getElementById(step.id);
+            if (!element) return;
+
+            element.className = 'test-item warning';
+            element.classList.remove('active-step', 'completed-step');
+
+            if (isCompleted) {
+                element.classList.add('completed-step', 'success');
+                element.querySelector('.status-message').innerHTML = `✅ 【ステップ${stepIndex + 1}: ${step.title}】 成功！`;
+                element.querySelector('.instruction').innerHTML = `すごい🎉`;
+            } else if (stepIndex + 1 === currentStep) {
+                element.classList.add('active-step', 'warning');
+                element.querySelector('.status-message').innerHTML = `🔥 【ステップ${stepIndex + 1}: ${step.title}】 実行待ち`;
+                element.querySelector('.instruction').innerHTML = `この操作を試しましょう。`;
+            } else {
+                element.classList.add('warning');
+                element.querySelector('.status-message').innerHTML = `🟡 【ステップ${stepIndex + 1}: ${step.title}】 待機中`;
+                element.querySelector('.instruction').innerHTML = `前のステップ (${STEPS[stepIndex - 1]?.title}) が完了するのを待ちましょう。`;
+            }
+        }
+
+        function renderAllSteps() {
+            const currentStepName = currentStep > STEPS.length ? '完了' : `ステップ${currentStep}: ${STEPS[currentStep - 1].title}`;
+            document.getElementById('current-step-display').textContent = currentStepName;
+
+            for (let i = 0; i < STEPS.length; i++) {
+                const isCompleted = i + 1 < currentStep;
+                updateStatus(i, isCompleted);
+            }
+
+            if (currentStep > STEPS.length) {
+                document.getElementById('completion-message').style.display = 'block';
+            } else {
+                document.getElementById('completion-message').style.display = 'none';
+            }
+        }
+
+        function proceedToNextStep(completedStepIndex) {
+            if (completedStepIndex + 1 === currentStep) {
+                currentStep++;
+                localStorage.setItem('testStep', currentStep);
+                renderAllSteps();
+            }
+        }
+
+        // --- リセット機能の修正 ---
+        function resetTest() {
+            // 確認ポップアップを表示
+            if (confirm("テストの進行状況をリセットします。よろしいですか？")) {
+                localStorage.clear();
+                currentStep = 1;
+                // 強制リロードにより、localStorageがクリアされた状態でページを再読み込み
+                window.location.reload(); 
+            }
+        }
+        
+        document.getElementById('reset-button').addEventListener('click', resetTest);
+
+
+        // ------------------------------------
+        // ページロード時の処理 (主にCtrl+Rの検出)
+        // ------------------------------------
+        window.onload = function() {
+            // reloadFlagを現在のlocalStorageから再取得
+            reloadFlag = localStorage.getItem('isReloaded') === 'true';
+
+            // ステップ1 (Ctrl+R) 成功判定
+            if (currentStep === 1 && reloadFlag) {
+                // Ctrl+R 成功
+                proceedToNextStep(0); // 次のステップ2へ
+            }
+            
+            // リロードフラグを立てる（次のリロードで成功と判定するため）
+            localStorage.setItem('isReloaded', 'true');
+            
+            // 画面表示を更新
+            renderAllSteps();
+        };
+
+        // ------------------------------------
+        // キーダウンイベントによるリアルタイム検出
+        // ------------------------------------
+        document.addEventListener('keydown', function(event) {
+            // Ctrl または Cmd が押されているか確認
+            if (event.ctrlKey || event.metaKey) { 
+                
+                // --- ステップ2: Ctrl + E / Ctrl + F (検索操作) ---
+                if (currentStep === 2) {
+                    if (event.key === 'e' || event.key === 'E' || event.key === 'f' || event.key === 'F') {
+                        updateStatus(1, true); // ステップ2を完了
+                        proceedToNextStep(1); // 次のステップ3へ
+                        return;
+                    }
+                }
+
+                // --- ステップ3: Ctrl + W (タブを閉じる) ---
+                if (currentStep === 3 && (event.key === 'w' || event.key === 'W')) {
+                    updateStatus(2, true); // ステップ3を完了
+                    proceedToNextStep(2); // 完了メッセージ表示へ
+                }
+            }
+        });
+    </script>
+</body>
+</html>
